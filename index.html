@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Student Dashboard</title>
+<style>
+  :root{color-scheme:light}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4f6fa;color:#1c2333;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:1600px;margin:0 auto;padding:20px}
+  h1{margin:0;font-size:22px}
+  .top{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+  #status{color:#667085;font-size:13px}
+  #status.err{color:#b42318}
+  .filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+  input,select,button{font:inherit;padding:8px 12px;border:1px solid #cdd3df;border-radius:8px;background:#fff;color:inherit}
+  input{flex:1;min-width:220px;max-width:380px}
+  button{cursor:pointer}
+  button:hover:not(:disabled){border-color:#3b5bdb}
+  button:disabled{opacity:.45;cursor:default}
+  .wrap{overflow:auto;background:#fff;border:1px solid #e3e7ef;border-radius:12px}
+  table{border-collapse:collapse;width:100%;white-space:nowrap}
+  th,td{padding:8px 12px;text-align:center;border-bottom:1px solid #edf0f5}
+  th{background:#1f2a44;color:#fff;font-weight:600}
+  tbody tr:hover{background:#f7f9ff}
+  a{color:#2449c9;font-weight:600;text-decoration:none}
+  a:hover{text-decoration:underline}
+  .muted{color:#98a2b3}
+  .avatar{width:42px;height:42px;border-radius:50%;overflow:hidden;background:#e0e7ff;color:#3342a0;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  .pager{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .pager div{display:flex;align-items:center;gap:8px}
+  dialog{background:#fff;color:#1c2333;border:0;border-radius:14px;padding:0;width:min(720px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  dialog::backdrop{background:rgba(15,23,42,.55)}
+  .head{display:flex;gap:14px;align-items:center;padding:16px 20px;border-bottom:1px solid #edf0f5}
+  .head h2{margin:0;font-size:18px}
+  .head .close{margin-left:auto;flex:none;width:38px;height:38px;padding:0;border-radius:50%;border:0;background:#eef1f6;color:#1f2a44;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s,transform .15s}
+  .head .close:hover{background:#dc2626;color:#fff;transform:rotate(90deg)}
+  .head .close:focus-visible{outline:3px solid #3b5bdb;outline-offset:2px}
+  .close svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:20px}
+  .item{border:1px solid #e3e7ef;border-radius:10px;padding:12px 8px;text-align:center}
+  .item b{display:block;margin-bottom:8px;font-size:13px}
+  .mark{display:inline-flex;width:34px;height:34px;border-radius:50%;align-items:center;justify-content:center;color:#fff}
+  .ok{background:#16a34a}.no{background:#dc2626}
+  .mark svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .item small{display:block;margin-top:4px;color:#667085;overflow-wrap:anywhere}
+  /* Image, SAP ID, Name and Email stay in place while scrolling sideways */
+  table{border-collapse:separate;border-spacing:0}
+  tr>:nth-child(-n+4):not([colspan]){position:sticky;z-index:1}
+  td:nth-child(-n+4):not([colspan]){background:#fff}
+  tbody tr:hover>td:nth-child(-n+4){background:#f7f9ff}
+  tr>:nth-child(1):not([colspan]){left:0}
+  tr>:nth-child(2){left:var(--col2,0)}
+  tr>:nth-child(3){left:var(--col3,0)}
+  tr>:nth-child(4){left:var(--col4,0);box-shadow:6px 0 8px -6px rgba(15,23,42,.35)}
+  @media (max-width:900px){
+    tr>:nth-child(1):not([colspan]),tr>:nth-child(2),tr>:nth-child(4){position:static;box-shadow:none}
+    tr>:nth-child(3){left:0;box-shadow:6px 0 8px -6px rgba(15,23,42,.35)}
+  }
+  /* Dark is the default theme; the button switches to light */
+  :root:not([data-theme=light]){color-scheme:dark}
+  :root:not([data-theme=light]) body{background:#0f1420;color:#e6e9f2}
+  :root:not([data-theme=light]) :is(input,select,button){background:#1a2133;border-color:#333d55;color:#e6e9f2}
+  :root:not([data-theme=light]) :is(.wrap,dialog){background:#161d2d;color:#e6e9f2;border-color:#2a344b}
+  :root:not([data-theme=light]) th{background:#26314d;border-color:#26314d}
+  :root:not([data-theme=light]) td{border-color:#263049}
+  :root:not([data-theme=light]) td:nth-child(-n+4):not([colspan]){background:#161d2d}
+  :root:not([data-theme=light]) tbody tr:hover,:root:not([data-theme=light]) tbody tr:hover>td:nth-child(-n+4){background:#1e2740}
+  :root:not([data-theme=light]) a:not(.load){color:#8fb0ff}
+  :root:not([data-theme=light]) .avatar{background:#2c3763;color:#cdd8ff}
+  :root:not([data-theme=light]) :is(.head,.item){border-color:#2a344b}
+  :root:not([data-theme=light]) .head .close{background:#2a344b;color:#e6e9f2}
+  :root:not([data-theme=light]) .head .close:hover{background:#dc2626;color:#fff}
+  :root:not([data-theme=light]) :is(.muted,.item small,#status,.help){color:#8c96ad}
+  :root:not([data-theme=light]) #status.err{color:#ff8a80}
+  .actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .icon{width:40px;height:40px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
+  .icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div><h1>Student Dashboard</h1><div id="status">Loading sheet…</div></div>
+    <div class="actions"><button id="theme" class="icon" type="button"></button><button id="refresh" class="icon" type="button" aria-label="Refresh now" title="Refresh now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg></button></div>
+  </div>
+  <div class="filters">
+    <select id="batch" aria-label="Batch"><option value="">All batches</option></select>
+    <input id="search" type="search" placeholder="Search by name or SAP ID" aria-label="Search by name or SAP ID">
+    <button id="semToggle" type="button">6th Sem Data</button>
+  </div>
+  <div class="wrap"><table><thead><tr id="headrow"></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="pager">
+    <span id="count"></span>
+    <div><button id="prev">‹ Previous</button><span id="pageinfo"></span><button id="next">Next ›</button></div>
+  </div>
+</main>
+
+<dialog id="dlg">
+  <div class="head"><div id="dlgAvatar"></div><div><h2 id="dlgName"></h2><div id="dlgSub" class="muted"></div></div><button id="close" class="close" type="button" aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="grid" id="dlgGrid"></div>
+</dialog>
+
+<script>
+// ---- Settings ----
+const SHEET_ID = "1DhxPTMJb-fAFGFr78z9AhUrbGXbR_RMuubY-jPtQCzI";
+const TABS5 = ["Core-CS", "Full Stack", "AIML"];          // 5th sem tabs
+const TABS6 = ["Core-Sem6", "FS-Sem6", "AIML-Sem6"];      // 6th sem tabs
+const PAGE_SIZE = 30;
+const REFRESH_SECONDS = 30;
+
+const HEADERS5 = ["Image","SAP ID","Name","Email","Batch","5th Sem Attendance","AMCAT","Linkedin","Leetcode","GitHub","Resume","Contact","Other details"];
+const HEADERS6 = ["SAP ID","Name","Email","Batch","6th Sem Attendance"];
+const SKILLS = ["DSA","AI Agents","Full Stack","Cloud Deployment","Core Subjects","Aptitude","Data Engineering","Project 1","Project 2","Research / IPR"];
+
+let sem6 = false, TABS = TABS5, HEADERS = HEADERS5;
+let students = [], page = 1, openId = null, busy = false, callSeq = 0;
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+
+const tabUrl = (tab, cb) => `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?headers=1&tqx=out:json;responseHandler:${cb}&sheet=${encodeURIComponent(tab)}&_=${Date.now()}`;
+
+// Two ways to read a tab: a <script> tag first, then a plain request without Google sign-in cookies.
+async function fetchTab(tab) {
+  try { return await fetchByScript(tab); }
+  catch (first) {
+    const res = await fetch(tabUrl(tab, "x"), {credentials: "omit"});
+    const text = await res.text();
+    const table = JSON.parse(text.slice(text.indexOf("(") >= 0 ? text.indexOf("{") : 0, text.lastIndexOf("}") + 1)).table;
+    if (!table) throw first;
+    return table;
+  }
+}
+
+function fetchByScript(tab) {
+  return new Promise((resolve, reject) => {
+    const cb = "__sheet" + (++callSeq);
+    const s = document.createElement("script");
+    const done = () => { clearTimeout(timer); s.remove(); window[cb] = () => {}; };
+    const timer = setTimeout(() => { done(); reject(new Error("timed out")); }, 20000);
+    window[cb] = res => {
+      done();
+      if (res.status === "error") reject(new Error(res.errors?.[0]?.detailed_message || "query failed"));
+      else resolve(res.table);
+    };
+    s.onerror = () => { done(); reject(new Error("could not reach the sheet")); };
+    s.src = tabUrl(tab, cb);
+    document.head.appendChild(s);
+  });
+}
+
+const cellText = c => c == null || c.v == null ? "" : (typeof c.v === "number" ? String(Math.round(c.v * 100) / 100) : String(c.v).trim());
+const isEmpty = v => !v || /^pending$/i.test(v);
+
+function parse(table, tab) {
+  const cols = table.cols.map(c => (c.label || "").trim().toLowerCase());
+  if (!cols.includes("sap id")) throw new Error("no 'SAP ID' header");
+  // All positions of a header; a tab may repeat some headers.
+  const at = name => cols.flatMap((c, i) => c === name.toLowerCase() ? [i] : []);
+  return table.rows.map(r => {
+    const vals = idx => idx.map(i => cellText(r.c[i]));
+    const best = list => list.find(v => !isEmpty(v)) || list.find(v => v) || "";
+    const get = name => best(vals(at(name)));
+    const emails = vals(at("Email"));
+    return {
+      tab, id: get("SAP ID"), name: get("Name"), email: emails[0] || "", batch: get("Batch"),
+      attendance: get(sem6 ? "Sem 6 (Attendance)" : "Sem 5 (Attendance)"), amcat: get("AMCAT"),
+      linkedin: get("Linkedin"), leetcode: get("Leetcode"), github: get("GitHub"), resume: get("Resume"),
+      image: get("Image"), contact: get("Contact"),
+      skills: SKILLS.map(get)
+    };
+  }).filter(s => s.id || s.name);
+}
+
+async function load() {
+  if (busy) return;
+  busy = true;
+  const results = await Promise.allSettled(TABS.map(t => fetchTab(t).then(tb => parse(tb, t))));
+  const failed = [];
+  const byTab = TABS.map((t, i) => {
+    if (results[i].status === "fulfilled") return results[i].value;
+    failed.push(`${t} (${results[i].reason.message})`);
+    return students.filter(s => s.tab === t);   // keep the last good copy
+  });
+  // Google returns the first tab when a tab name does not exist, so drop repeated SAP IDs.
+  const seen = new Set();
+  students = byTab.flat().filter(s => !s.id || (!seen.has(s.id) && seen.add(s.id)));
+  const status = $("status");
+  status.className = failed.length ? "err" : "";
+  status.textContent = failed.length
+    ? "Could not update: " + failed.join(", ") + ". Open this file in Chrome or Edge (not a preview), pause ad blockers, or try an Incognito window."
+    : "Live from Google Sheets · updated " + new Date().toLocaleTimeString();
+  fillBatches();
+  render();
+  if (openId && $("dlg").open) showDetails(openId);
+  busy = false;
+}
+
+function fillBatches() {
+  const sel = $("batch"), current = sel.value;
+  const names = [...new Set(students.map(s => s.batch).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
+  sel.replaceChildren(new Option("All batches", ""), ...names.map(n => new Option(n, n)));
+  sel.value = names.includes(current) ? current : "";
+}
+
+function toUrl(v) {
+  if (/^https?:\/\//i.test(v)) return v;
+  if (/^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+\/\S*$/i.test(v) || /^www\.\S+$/i.test(v)) return "https://" + v;
+  return null;
+}
+
+function linkNode(value, label) {
+  if (isEmpty(value)) return el("span", value || "—", "muted");
+  const url = toUrl(value);
+  if (!url) return el("span", value);
+  const a = el("a", label);
+  a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+  return a;
+}
+
+function avatar(s) {
+  const box = el("div", null, "avatar");
+  const initials = s.name.split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase();
+  box.textContent = initials;
+  let url = isEmpty(s.image) ? null : toUrl(s.image);
+  if (url) {
+    const drive = /drive\.google\.com|docs\.google\.com/.test(url) && url.match(/(?:\/d\/|[?&]id=)([\w-]{10,})/);
+    if (drive) url = `https://drive.google.com/thumbnail?id=${drive[1]}&sz=w200`;
+    const img = new Image();
+    img.alt = s.name;
+    img.onload = () => box.replaceChildren(img);   // initials stay if the picture cannot load
+    img.src = url;
+  }
+  return box;
+}
+
+function textNode(v) { return el("span", v || "—", isEmpty(v) ? "muted" : ""); }
+
+function mailNode(v) {
+  if (!/^[^\s@?&]+@[^\s@?&]+$/.test(v)) return textNode(v);
+  const a = el("a", v); a.href = "mailto:" + v; return a;
+}
+
+// Each pinned column starts where the one before it ends.
+function pinColumns() {
+  const th = $("headrow").children, table = $("headrow").closest("table");
+  table.style.setProperty("--col2", th[0].offsetWidth + "px");
+  table.style.setProperty("--col3", th[0].offsetWidth + th[1].offsetWidth + "px");
+  table.style.setProperty("--col4", th[0].offsetWidth + th[1].offsetWidth + th[2].offsetWidth + "px");
+}
+window.addEventListener("resize", pinColumns);
+
+function filtered() {
+  const q = $("search").value.trim().toLowerCase(), b = $("batch").value;
+  return students.filter(s => (!b || s.batch === b) && (!q || s.name.toLowerCase().includes(q) || s.id.toLowerCase().includes(q)));
+}
+
+function render() {
+  const list = filtered(), pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  page = Math.min(Math.max(1, page), pages);
+  const start = (page - 1) * PAGE_SIZE;
+  const rows = list.slice(start, start + PAGE_SIZE).map(s => {
+    const tr = el("tr");
+    const cells = sem6
+      ? [textNode(s.id), textNode(s.name), mailNode(s.email), textNode(s.batch), textNode(s.attendance)]
+      : (() => {
+          const btn = el("button", "View details");
+          btn.onclick = () => showDetails(s.id);
+          return [avatar(s), textNode(s.id), textNode(s.name), mailNode(s.email), textNode(s.batch), textNode(s.attendance), textNode(s.amcat),
+           linkNode(s.linkedin, "LinkedIn"), linkNode(s.leetcode, "LeetCode"), linkNode(s.github, "GitHub"), linkNode(s.resume, "Resume"),
+           textNode(s.contact), btn];
+        })();
+    cells.forEach(node => { const td = el("td"); td.append(node); tr.append(td); });
+    return tr;
+  });
+  if (!rows.length) {
+    const tr = el("tr"), td = el("td", students.length ? "No students match this search." : "No data yet.", "muted");
+    td.colSpan = HEADERS.length; tr.append(td); rows.push(tr);
+  }
+  $("rows").replaceChildren(...rows);
+  pinColumns();
+  $("count").textContent = list.length ? `Showing ${start + 1}–${Math.min(start + PAGE_SIZE, list.length)} of ${list.length} students` : "0 students";
+  $("pageinfo").textContent = `Page ${page} of ${pages}`;
+  $("prev").disabled = page === 1;
+  $("next").disabled = page === pages;
+}
+
+const ICON_OK = '<svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>';
+const ICON_NO = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+function showDetails(id) {
+  const s = students.find(x => x.id === id);
+  if (!s) return;
+  openId = id;
+  $("dlgAvatar").replaceChildren(avatar(s));
+  $("dlgName").textContent = s.name;
+  $("dlgSub").textContent = `${s.id} · ${s.batch}`;
+  $("dlgGrid").replaceChildren(...SKILLS.map((name, i) => {
+    const v = s.skills[i], box = el("div", null, "item");
+    box.append(el("b", name));
+    const done = /^(complete|completed|done)$/i.test(v), pending = isEmpty(v);
+    if (done || pending) {
+      const m = el("span", null, "mark " + (done ? "ok" : "no"));
+      m.innerHTML = done ? ICON_OK : ICON_NO;
+      m.setAttribute("role", "img");
+      m.setAttribute("aria-label", done ? "Complete" : "Pending");
+      box.append(m, el("small", done ? "Complete" : "Pending"));
+    } else box.append(el("small", v));   // any other text is shown as written
+    return box;
+  }));
+  if (!$("dlg").open) $("dlg").showModal();
+}
+
+const setTheme = light => {
+  document.documentElement.dataset.theme = light ? "light" : "dark";
+  const t = $("theme"), label = light ? "Switch to dark theme" : "Switch to light theme";
+  t.innerHTML = light ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  t.title = label; t.setAttribute("aria-label", label);
+  try { localStorage.setItem("theme", light ? "light" : "dark"); } catch (e) {}
+};
+let savedTheme; try { savedTheme = localStorage.getItem("theme"); } catch (e) {}
+setTheme(savedTheme === "light");
+$("theme").onclick = () => setTheme(document.documentElement.dataset.theme !== "light");
+
+function renderHeaders() { $("headrow").replaceChildren(...HEADERS.map(h => el("th", h))); }
+renderHeaders();
+$("search").oninput = () => { page = 1; render(); };
+$("batch").onchange = () => { page = 1; render(); };
+$("prev").onclick = () => { page--; render(); };
+$("next").onclick = () => { page++; render(); };
+$("refresh").onclick = load;
+$("semToggle").onclick = () => {
+  sem6 = !sem6;
+  TABS = sem6 ? TABS6 : TABS5;
+  HEADERS = sem6 ? HEADERS6 : HEADERS5;
+  $("semToggle").textContent = sem6 ? "5th Sem Data" : "6th Sem Data";
+  page = 1; students = [];
+  renderHeaders();
+  load();
+};
+$("close").onclick = () => $("dlg").close();
+$("dlg").onclick = e => { if (e.target === $("dlg")) $("dlg").close(); };
+$("dlg").onclose = () => { openId = null; };
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+setInterval(() => { if (!document.hidden) load(); }, REFRESH_SECONDS * 1000);
+load();
+</script>
+</body>
+</html>
